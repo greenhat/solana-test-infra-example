@@ -1,0 +1,19 @@
+[package]
+name = "simple_counter"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+borsh = { version = "1", features = ["derive"] }
+solana-program = "3"
+
+[dev-dependencies]
+anyhow = "1"
+solana-program-test = { version = "3", features = ["agave-unstable-api"] }
+solana-sdk = "3"
+solana-system-interface = "3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
