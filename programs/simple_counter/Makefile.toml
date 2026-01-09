@@ -1,4 +1,20 @@
+[tasks.install-sbf-tools]
+command = "bash"
+args = [
+  "-lc",
+  "set -euo pipefail\nSDK_DIR=\"../../target/sbf-sdk\"\nmkdir -p \"$SDK_DIR/scripts\"\n\n# When `cargo-build-sbf` is installed via `cargo install`, the SDK scripts are\n# not shipped alongside the binary. Provide minimal wrappers expected by the\n# post-processing step.\nif [ ! -x \"$SDK_DIR/scripts/strip.sh\" ]; then\n  cat > \"$SDK_DIR/scripts/strip.sh\" <<'EOF'\n#!/usr/bin/env bash\nset -euo pipefail\nif [ \"$#\" -ne 2 ]; then\n  echo \"usage: strip.sh <input.so> <output.so>\" >&2\n  exit 2\nfi\nSCRIPT_DIR=\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)\"\nLLVM_OBJCOPY=\"$SCRIPT_DIR/../dependencies/platform-tools/llvm/bin/llvm-objcopy\"\n\"$LLVM_OBJCOPY\" --strip-all \"$1\" \"$2\"\nEOF\n  chmod +x \"$SDK_DIR/scripts/strip.sh\"\nfi\n\nif [ ! -x \"$SDK_DIR/scripts/objcopy.sh\" ]; then\n  cat > \"$SDK_DIR/scripts/objcopy.sh\" <<'EOF'\n#!/usr/bin/env bash\nset -euo pipefail\nSCRIPT_DIR=\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)\"\nLLVM_OBJCOPY=\"$SCRIPT_DIR/../dependencies/platform-tools/llvm/bin/llvm-objcopy\"\nexec \"$LLVM_OBJCOPY\" \"$@\"\nEOF\n  chmod +x \"$SDK_DIR/scripts/objcopy.sh\"\nfi\n\nif [ ! -x \"$SDK_DIR/dependencies/platform-tools/rust/bin/rustc\" ]; then\n  cargo build-sbf --install-only --sbf-sdk \"$SDK_DIR\"\nfi",
+]
+
+[tasks.build-sbf]
+dependencies = ["install-sbf-tools"]
+command = "bash"
+args = [
+  "-lc",
+  "cargo build-sbf --sbf-sdk ../../target/sbf-sdk --sbf-out-dir ../../target/deploy",
+]
+
 [tasks.test]
+dependencies = ["build-sbf"]
 command = "cargo"
 args = ["test", "--all-features"]
 
@@ -9,4 +25,3 @@ args = ["clippy", "--all-targets", "--all-features", "--", "-D", "warnings"]
 [tasks.format-rust]
 command = "cargo"
 args = ["fmt", "--all"]
-
